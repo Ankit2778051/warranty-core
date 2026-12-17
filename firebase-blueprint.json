@@ -1,0 +1,591 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized warranty operations administrator.",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "format": "email",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "assignedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["email", "assignedAt"]
+    },
+    "PcrRecord": {
+      "title": "PcrRecord",
+      "description": "Product Complaint Report submitted by service users for warranty review.",
+      "type": "object",
+      "properties": {
+        "recordNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^PCR-[0-9A-Z\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "productModel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "serialNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "issueSummary": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High", "Critical"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "remarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordNumber",
+        "customerName",
+        "productModel",
+        "serialNumber",
+        "issueSummary",
+        "severity",
+        "status",
+        "createdBy",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LogsheetRecord": {
+      "title": "LogsheetRecord",
+      "description": "Field inspection and diagnostic logsheet entry.",
+      "type": "object",
+      "properties": {
+        "recordNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^LOG-[0-9A-Z\\-]+$"
+        },
+        "technicianName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "equipmentSerial": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pcrRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "inspectionNotes": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "hoursLogged": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "remarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordNumber",
+        "technicianName",
+        "equipmentSerial",
+        "inspectionNotes",
+        "hoursLogged",
+        "status",
+        "createdBy",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ClaimRecord": {
+      "title": "ClaimRecord",
+      "description": "Formal warranty reimbursement or replacement claim.",
+      "type": "object",
+      "properties": {
+        "recordNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^CLM-[0-9A-Z\\-]+$"
+        },
+        "claimantName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "productModel": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "serialNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "pcrRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "logsheetRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "faultCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "claimAmount": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "remarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordNumber",
+        "claimantName",
+        "productModel",
+        "serialNumber",
+        "faultCode",
+        "claimAmount",
+        "status",
+        "createdBy",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WcrPartRecord": {
+      "title": "WcrPartRecord",
+      "description": "Warranty Claim Return / Replacement part inspection record.",
+      "type": "object",
+      "properties": {
+        "recordNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^WCR-[0-9A-Z\\-]+$"
+        },
+        "partCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "partName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "condition": {
+          "type": "string",
+          "enum": ["Defective", "Replaced", "Scrap", "Refurbished"]
+        },
+        "warehouseLocation": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "claimRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected"]
+        },
+        "remarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordNumber",
+        "partCode",
+        "partName",
+        "quantity",
+        "condition",
+        "warehouseLocation",
+        "status",
+        "createdBy",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "DeliveryChalanRecord": {
+      "title": "DeliveryChalanRecord",
+      "description": "Warranty Parts Delivery Chalan tracking dispatch and approval of replacement parts.",
+      "type": "object",
+      "properties": {
+        "recordNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^DC-[0-9A-Z\\-]+$"
+        },
+        "recipientName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "destinationCity": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "carrierName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "trackingNumber": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "dispatchDate": {
+          "type": "string",
+          "minLength": 8,
+          "maxLength": 20
+        },
+        "partSummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "wcrPartRef": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 32
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Dispatched", "Approved", "Rejected"]
+        },
+        "remarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "reviewedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "reviewedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdByName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "recordNumber",
+        "recipientName",
+        "destinationCity",
+        "carrierName",
+        "trackingNumber",
+        "dispatchDate",
+        "partSummary",
+        "quantity",
+        "status",
+        "createdBy",
+        "createdByName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StatusEvent": {
+      "title": "StatusEvent",
+      "description": "Immutable real-time status transition event emitted alongside every warranty record mutation.",
+      "type": "object",
+      "properties": {
+        "moduleType": {
+          "type": "string",
+          "enum": ["PCR", "Logsheet", "Claim", "WCR Part", "Delivery Chalan"]
+        },
+        "targetId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recordNumber": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32
+        },
+        "action": {
+          "type": "string",
+          "enum": ["Created", "Updated", "Dispatched", "Approved", "Rejected"]
+        },
+        "fromStatus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "toStatus": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 32
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "remarks": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 500
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "moduleType",
+        "targetId",
+        "recordNumber",
+        "action",
+        "fromStatus",
+        "toStatus",
+        "summary",
+        "actorName",
+        "createdBy",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Authorized admin records."
+    },
+    "/pcrs/{pcrId}": {
+      "schema": { "$ref": "#/entities/PcrRecord" },
+      "description": "Product Complaint Reports."
+    },
+    "/logsheets/{logsheetId}": {
+      "schema": { "$ref": "#/entities/LogsheetRecord" },
+      "description": "Service and inspection logsheets."
+    },
+    "/claims/{claimId}": {
+      "schema": { "$ref": "#/entities/ClaimRecord" },
+      "description": "Warranty claims."
+    },
+    "/wcrParts/{partId}": {
+      "schema": { "$ref": "#/entities/WcrPartRecord" },
+      "description": "Warranty Claim Return and replacement parts."
+    },
+    "/deliveryChalans/{chalanId}": {
+      "schema": { "$ref": "#/entities/DeliveryChalanRecord" },
+      "description": "Warranty parts delivery chalans."
+    },
+    "/statusEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/StatusEvent" },
+      "description": "Real-time status transition audit feed."
+    }
+  }
+}

@@ -1,0 +1,404 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isAdmin() {
+      return isVerifiedSignedIn() && (
+        request.auth.token.email == 'ankitrai6395@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidOptionalString(data, field, minLen, maxLen) {
+      return !(field in data) || (
+        data[field] is string &&
+        data[field].size() >= minLen &&
+        data[field].size() <= maxLen
+      );
+    }
+
+    function isValidOptionalReviewFields(data) {
+      return isValidOptionalString(data, 'remarks', 0, 500) &&
+        isValidOptionalString(data, 'reviewedBy', 2, 120) &&
+        (!('reviewedAt' in data) || data.reviewedAt is timestamp);
+    }
+
+    // Validation Blueprints (Anti-Update-Gap)
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['email', 'assignedAt']) &&
+        data.keys().hasOnly(['email', 'assignedAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.assignedAt is timestamp;
+    }
+
+    function isValidPcr(data) {
+      return data.keys().hasAll([
+          'recordNumber', 'customerName', 'productModel', 'serialNumber',
+          'issueSummary', 'severity', 'status', 'createdBy', 'createdByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recordNumber', 'customerName', 'productModel', 'serialNumber',
+          'issueSummary', 'severity', 'status', 'remarks', 'reviewedBy',
+          'reviewedAt', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.recordNumber is string && data.recordNumber.size() >= 4 && data.recordNumber.size() <= 32 && data.recordNumber.matches('^PCR-[0-9A-Z\\-]+$') &&
+        data.customerName is string && data.customerName.size() >= 2 && data.customerName.size() <= 120 &&
+        data.productModel is string && data.productModel.size() >= 2 && data.productModel.size() <= 120 &&
+        data.serialNumber is string && data.serialNumber.size() >= 3 && data.serialNumber.size() <= 64 && data.serialNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.issueSummary is string && data.issueSummary.size() >= 5 && data.issueSummary.size() <= 1000 &&
+        data.severity in ['Low', 'Medium', 'High', 'Critical'] &&
+        data.status in ['Pending', 'Approved', 'Rejected'] &&
+        isValidOptionalReviewFields(data) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidLogsheet(data) {
+      return data.keys().hasAll([
+          'recordNumber', 'technicianName', 'equipmentSerial', 'inspectionNotes',
+          'hoursLogged', 'status', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recordNumber', 'technicianName', 'equipmentSerial', 'pcrRef',
+          'inspectionNotes', 'hoursLogged', 'status', 'remarks', 'reviewedBy',
+          'reviewedAt', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.recordNumber is string && data.recordNumber.size() >= 4 && data.recordNumber.size() <= 32 && data.recordNumber.matches('^LOG-[0-9A-Z\\-]+$') &&
+        data.technicianName is string && data.technicianName.size() >= 2 && data.technicianName.size() <= 120 &&
+        data.equipmentSerial is string && data.equipmentSerial.size() >= 3 && data.equipmentSerial.size() <= 64 && data.equipmentSerial.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidOptionalString(data, 'pcrRef', 0, 32) &&
+        data.inspectionNotes is string && data.inspectionNotes.size() >= 5 && data.inspectionNotes.size() <= 1000 &&
+        data.hoursLogged is number && data.hoursLogged >= 0 && data.hoursLogged <= 100000 &&
+        data.status in ['Pending', 'Approved', 'Rejected'] &&
+        isValidOptionalReviewFields(data) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidClaim(data) {
+      return data.keys().hasAll([
+          'recordNumber', 'claimantName', 'productModel', 'serialNumber',
+          'faultCode', 'claimAmount', 'status', 'createdBy', 'createdByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recordNumber', 'claimantName', 'productModel', 'serialNumber',
+          'pcrRef', 'logsheetRef', 'faultCode', 'claimAmount', 'status',
+          'remarks', 'reviewedBy', 'reviewedAt', 'createdBy', 'createdByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.recordNumber is string && data.recordNumber.size() >= 4 && data.recordNumber.size() <= 32 && data.recordNumber.matches('^CLM-[0-9A-Z\\-]+$') &&
+        data.claimantName is string && data.claimantName.size() >= 2 && data.claimantName.size() <= 120 &&
+        data.productModel is string && data.productModel.size() >= 2 && data.productModel.size() <= 120 &&
+        data.serialNumber is string && data.serialNumber.size() >= 3 && data.serialNumber.size() <= 64 && data.serialNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+        isValidOptionalString(data, 'pcrRef', 0, 32) &&
+        isValidOptionalString(data, 'logsheetRef', 0, 32) &&
+        data.faultCode is string && data.faultCode.size() >= 2 && data.faultCode.size() <= 40 &&
+        data.claimAmount is number && data.claimAmount >= 0 && data.claimAmount <= 10000000 &&
+        data.status in ['Pending', 'Approved', 'Rejected'] &&
+        isValidOptionalReviewFields(data) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWcrPart(data) {
+      return data.keys().hasAll([
+          'recordNumber', 'partCode', 'partName', 'quantity', 'condition',
+          'warehouseLocation', 'status', 'createdBy', 'createdByName',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recordNumber', 'partCode', 'partName', 'quantity', 'condition',
+          'warehouseLocation', 'claimRef', 'status', 'remarks', 'reviewedBy',
+          'reviewedAt', 'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.recordNumber is string && data.recordNumber.size() >= 4 && data.recordNumber.size() <= 32 && data.recordNumber.matches('^WCR-[0-9A-Z\\-]+$') &&
+        data.partCode is string && data.partCode.size() >= 2 && data.partCode.size() <= 48 && data.partCode.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.partName is string && data.partName.size() >= 2 && data.partName.size() <= 140 &&
+        data.quantity is number && data.quantity >= 1 && data.quantity <= 100000 &&
+        data.condition in ['Defective', 'Replaced', 'Scrap', 'Refurbished'] &&
+        data.warehouseLocation is string && data.warehouseLocation.size() >= 2 && data.warehouseLocation.size() <= 80 &&
+        isValidOptionalString(data, 'claimRef', 0, 32) &&
+        data.status in ['Pending', 'Approved', 'Rejected'] &&
+        isValidOptionalReviewFields(data) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidDeliveryChalan(data) {
+      return data.keys().hasAll([
+          'recordNumber', 'recipientName', 'destinationCity', 'carrierName',
+          'trackingNumber', 'dispatchDate', 'partSummary', 'quantity', 'status',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'recordNumber', 'recipientName', 'destinationCity', 'carrierName',
+          'trackingNumber', 'dispatchDate', 'partSummary', 'quantity',
+          'wcrPartRef', 'status', 'remarks', 'reviewedBy', 'reviewedAt',
+          'createdBy', 'createdByName', 'createdAt', 'updatedAt'
+        ]) &&
+        data.recordNumber is string && data.recordNumber.size() >= 4 && data.recordNumber.size() <= 32 && data.recordNumber.matches('^DC-[0-9A-Z\\-]+$') &&
+        data.recipientName is string && data.recipientName.size() >= 2 && data.recipientName.size() <= 120 &&
+        data.destinationCity is string && data.destinationCity.size() >= 2 && data.destinationCity.size() <= 100 &&
+        data.carrierName is string && data.carrierName.size() >= 2 && data.carrierName.size() <= 80 &&
+        data.trackingNumber is string && data.trackingNumber.size() >= 3 && data.trackingNumber.size() <= 64 && data.trackingNumber.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.dispatchDate is string && data.dispatchDate.size() >= 8 && data.dispatchDate.size() <= 20 &&
+        data.partSummary is string && data.partSummary.size() >= 2 && data.partSummary.size() <= 200 &&
+        data.quantity is number && data.quantity >= 1 && data.quantity <= 100000 &&
+        isValidOptionalString(data, 'wcrPartRef', 0, 32) &&
+        data.status in ['Pending', 'Dispatched', 'Approved', 'Rejected'] &&
+        isValidOptionalReviewFields(data) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdByName is string && data.createdByName.size() >= 1 && data.createdByName.size() <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidStatusEvent(data) {
+      return data.keys().hasAll([
+          'moduleType', 'targetId', 'recordNumber', 'action', 'fromStatus',
+          'toStatus', 'summary', 'actorName', 'createdBy', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'moduleType', 'targetId', 'recordNumber', 'action', 'fromStatus',
+          'toStatus', 'summary', 'remarks', 'actorName', 'createdBy', 'createdAt'
+        ]) &&
+        data.moduleType in ['PCR', 'Logsheet', 'Claim', 'WCR Part', 'Delivery Chalan'] &&
+        data.targetId is string && data.targetId.size() >= 1 && data.targetId.size() <= 128 && data.targetId.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.recordNumber is string && data.recordNumber.size() >= 4 && data.recordNumber.size() <= 32 &&
+        data.action in ['Created', 'Updated', 'Dispatched', 'Approved', 'Rejected'] &&
+        data.fromStatus is string && data.fromStatus.size() >= 1 && data.fromStatus.size() <= 32 &&
+        data.toStatus is string && data.toStatus.size() >= 1 && data.toStatus.size() <= 32 &&
+        data.summary is string && data.summary.size() >= 2 && data.summary.size() <= 240 &&
+        isValidOptionalString(data, 'remarks', 0, 500) &&
+        data.actorName is string && data.actorName.size() >= 1 && data.actorName.size() <= 120 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 && data.createdBy.matches('^[a-zA-Z0-9_\\-]+$') &&
+        data.createdAt is timestamp;
+    }
+
+    // Bootstrapped connection check document
+    match /test/connection {
+      allow get: if isVerifiedSignedIn();
+    }
+
+    // Admin Users
+    match /admins/{adminId} {
+      allow get: if isAdmin() && isValidId(adminId);
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming());
+      allow update: if isAdmin() && isValidId(adminId) && isValidAdminUser(incoming()) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['email']);
+      allow delete: if isAdmin() && isValidId(adminId);
+    }
+
+    // 1. PCR Records
+    match /pcrs/{pcrId} {
+      allow get: if isVerifiedSignedIn() && isValidId(pcrId) && (isAdmin() || existing().createdBy == request.auth.uid);
+      allow list: if isVerifiedSignedIn() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+      allow create: if isVerifiedSignedIn() && isValidId(pcrId) && isValidPcr(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn() && isValidId(pcrId) && isValidPcr(incoming()) &&
+        incoming().recordNumber == existing().recordNumber &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid &&
+            existing().status == 'Pending' && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['customerName', 'productModel', 'serialNumber', 'issueSummary', 'severity', 'updatedAt']) &&
+                incoming().status == 'Pending'
+              ) ||
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'remarks', 'reviewedBy', 'reviewedAt', 'updatedAt']) &&
+                incoming().status in ['Approved', 'Rejected'] &&
+                incoming().reviewedAt == request.time
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(pcrId);
+    }
+
+    // 2. Logsheet Records
+    match /logsheets/{logsheetId} {
+      allow get: if isVerifiedSignedIn() && isValidId(logsheetId) && (isAdmin() || existing().createdBy == request.auth.uid);
+      allow list: if isVerifiedSignedIn() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+      allow create: if isVerifiedSignedIn() && isValidId(logsheetId) && isValidLogsheet(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn() && isValidId(logsheetId) && isValidLogsheet(incoming()) &&
+        incoming().recordNumber == existing().recordNumber &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid &&
+            existing().status == 'Pending' && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['technicianName', 'equipmentSerial', 'pcrRef', 'inspectionNotes', 'hoursLogged', 'updatedAt']) &&
+                incoming().status == 'Pending'
+              ) ||
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'remarks', 'reviewedBy', 'reviewedAt', 'updatedAt']) &&
+                incoming().status in ['Approved', 'Rejected'] &&
+                incoming().reviewedAt == request.time
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(logsheetId);
+    }
+
+    // 3. Warranty Claims
+    match /claims/{claimId} {
+      allow get: if isVerifiedSignedIn() && isValidId(claimId) && (isAdmin() || existing().createdBy == request.auth.uid);
+      allow list: if isVerifiedSignedIn() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+      allow create: if isVerifiedSignedIn() && isValidId(claimId) && isValidClaim(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn() && isValidId(claimId) && isValidClaim(incoming()) &&
+        incoming().recordNumber == existing().recordNumber &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid &&
+            existing().status == 'Pending' && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['claimantName', 'productModel', 'serialNumber', 'pcrRef', 'logsheetRef', 'faultCode', 'claimAmount', 'updatedAt']) &&
+                incoming().status == 'Pending'
+              ) ||
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'remarks', 'reviewedBy', 'reviewedAt', 'updatedAt']) &&
+                incoming().status in ['Approved', 'Rejected'] &&
+                incoming().reviewedAt == request.time
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(claimId);
+    }
+
+    // 4. WCR Part Records
+    match /wcrParts/{partId} {
+      allow get: if isVerifiedSignedIn() && isValidId(partId) && (isAdmin() || existing().createdBy == request.auth.uid);
+      allow list: if isVerifiedSignedIn() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+      allow create: if isVerifiedSignedIn() && isValidId(partId) && isValidWcrPart(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn() && isValidId(partId) && isValidWcrPart(incoming()) &&
+        incoming().recordNumber == existing().recordNumber &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid &&
+            existing().status == 'Pending' && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['partCode', 'partName', 'quantity', 'condition', 'warehouseLocation', 'claimRef', 'updatedAt']) &&
+                incoming().status == 'Pending'
+              ) ||
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'remarks', 'reviewedBy', 'reviewedAt', 'updatedAt']) &&
+                incoming().status in ['Approved', 'Rejected'] &&
+                incoming().reviewedAt == request.time
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(partId);
+    }
+
+    // 5. Warranty Parts Delivery Chalans
+    match /deliveryChalans/{chalanId} {
+      allow get: if isVerifiedSignedIn() && isValidId(chalanId) && (isAdmin() || existing().createdBy == request.auth.uid);
+      allow list: if isVerifiedSignedIn() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+      allow create: if isVerifiedSignedIn() && isValidId(chalanId) && isValidDeliveryChalan(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().status == 'Pending' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedSignedIn() && isValidId(chalanId) && isValidDeliveryChalan(incoming()) &&
+        incoming().recordNumber == existing().recordNumber &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            existing().createdBy == request.auth.uid &&
+            existing().status in ['Pending', 'Dispatched'] && (
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['recipientName', 'destinationCity', 'carrierName', 'trackingNumber', 'dispatchDate', 'partSummary', 'quantity', 'wcrPartRef', 'status', 'updatedAt']) &&
+                incoming().status in ['Pending', 'Dispatched']
+              ) ||
+              (
+                incoming().diff(existing()).affectedKeys().hasOnly(['status', 'remarks', 'reviewedBy', 'reviewedAt', 'updatedAt']) &&
+                incoming().status in ['Approved', 'Rejected'] &&
+                incoming().reviewedAt == request.time
+              )
+            )
+          )
+        );
+      allow delete: if isAdmin() && isValidId(chalanId);
+    }
+
+    // 6. Real-Time Status Events (Immutable Append-Only Audit Ledger)
+    match /statusEvents/{eventId} {
+      allow get: if isVerifiedSignedIn() && isValidId(eventId) && (isAdmin() || existing().createdBy == request.auth.uid);
+      allow list: if isVerifiedSignedIn() && (isAdmin() || resource.data.createdBy == request.auth.uid);
+      allow create: if isVerifiedSignedIn() && isValidId(eventId) && isValidStatusEvent(incoming()) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().createdAt == request.time;
+      allow update, delete: if false;
+    }
+  }
+}

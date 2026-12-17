@@ -1,0 +1,6 @@
+{
+  "name": "WarrantyCore",
+  "description": "Enterprise warranty operations portal for PCR, Logsheet, Claim, WCR Part, and Delivery Chalan workflows with real-time status tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
